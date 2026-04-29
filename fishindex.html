@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fishing Fish Guide</title>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+    body{min-height:100vh;color:#fff;background:linear-gradient(to bottom,#0b2a3a,#0f3d56,#0a2230);overflow-x:hidden}
+
+    .wave{position:fixed;bottom:0;left:0;width:200%;height:200px;background:rgba(255,255,255,.08);border-radius:1000px 1000px 0 0;animation:waveMove 8s linear infinite;z-index:0}
+    .wave:nth-child(2){bottom:10px;opacity:.5;animation-duration:12s}
+    .wave:nth-child(3){bottom:20px;opacity:.3;animation-duration:16s}
+
+    @keyframes waveMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+    header{text-align:center;padding:20px;position:relative;z-index:2}
+
+    .search-box{display:flex;justify-content:center;margin:10px;z-index:2;position:relative}
+    .search-box input{padding:10px;width:80%;max-width:420px;border-radius:10px;border:none}
+
+    .buttons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px;z-index:2;position:relative}
+    button{padding:10px 12px;border:none;border-radius:10px;cursor:pointer;background:#00aaff;color:#fff}
+    button:hover{transform:scale(1.05)}
+
+    .fish-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;padding:20px;z-index:2;position:relative}
+
+    .fish-card{background:rgba(255,255,255,.08);padding:10px;border-radius:12px;cursor:pointer;text-align:center;transition:.25s}
+    .fish-card:hover{background:rgba(255,255,255,.18);transform:scale(1.04)}
+
+    .fish-card img{width:100%;height:110px;object-fit:cover;border-radius:10px;margin-bottom:6px}
+
+    .info-box{position:relative;z-index:2;margin:20px auto;max-width:640px;background:rgba(0,0,0,.5);padding:16px;border-radius:14px;display:none}
+
+    .fav-btn{margin-top:10px;background:gold;color:#000}
+
+    @media (max-width:600px){.fish-container{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+
+<div class="wave"></div><div class="wave"></div><div class="wave"></div>
+
+<header>
+  <h1>🎣 Fishing Fish Guide</h1>
+  <p>Search, click, and explore fish types</p>
+</header>
+
+<div class="search-box">
+  <input id="search" placeholder="Search fish..." oninput="filterFish()" />
+</div>
+
+<div class="buttons">
+  <button onclick="showCategory('freshwater')">Freshwater</button>
+  <button onclick="showCategory('saltwater')">Saltwater</button>
+  <button onclick="showCategory('reef')">Reef/Tropical</button>
+  <button onclick="showCategory('other')">Others</button>
+  <button onclick="showCategory('ph')">🇵🇭 Philippines Picks</button>
+  <button onclick="showFavorites()">⭐ My Catch</button>
+</div>
+
+<div class="fish-container" id="fishContainer"></div>
+<div class="info-box" id="infoBox"></div>
+
+<script>
+const fishData = {
+  ph: [
+    {name:"Milkfish (Bangus)",img:"https://source.unsplash.com/600x400/?milkfish,fish",habitat:"Brackish/coastal",bait:"Algae",difficulty:"Easy",fact:"Very common in PH."},
+    {name:"Tilapia",img:"https://source.unsplash.com/600x400/?tilapia,fish",habitat:"Lakes/ponds",bait:"Worms/Bread",difficulty:"Easy",fact:"Easy starter fish."},
+    {name:"Mudfish (Dalag)",img:"https://source.unsplash.com/600x400/?snakehead,fish",habitat:"Swamps",bait:"Small fish",difficulty:"Medium",fact:"Strong predator."},
+    {name:"Catfish (Hito)",img:"https://source.unsplash.com/600x400/?catfish,fish",habitat:"Rivers",bait:"Chicken liver",difficulty:"Easy",fact:"Night feeder."},
+    {name:"Grouper (Lapu-lapu)",img:"https://source.unsplash.com/600x400/?grouper,fish",habitat:"Reefs",bait:"Fish",difficulty:"Medium",fact:"Hides in coral."},
+    {name:"Snapper (Maya-maya)",img:"https://source.unsplash.com/600x400/?snapper,fish",habitat:"Reefs",bait:"Squid",difficulty:"Medium",fact:"Tasty catch."},
+    {name:"Mackerel (Tanigue)",img:"https://source.unsplash.com/600x400/?mackerel,fish",habitat:"Coastal",bait:"Shrimp",difficulty:"Medium",fact:"Fast swimmer."},
+    {name:"Sardines (Tamban)",img:"https://source.unsplash.com/600x400/?sardines,fish",habitat:"Coastal",bait:"Small lures",difficulty:"Easy",fact:"Huge schools."},
+    {name:"Trevally (Talakitok)",img:"https://source.unsplash.com/600x400/?trevally,fish",habitat:"Open sea",bait:"Lures",difficulty:"Hard",fact:"Strong fight."}
+  ],
+
+  freshwater: [
+    {name:"Carp",img:"https://source.unsplash.com/600x400/?carp,fish",habitat:"Lakes",bait:"Corn",difficulty:"Medium",fact:"Grows large."},
+    {name:"Trout",img:"https://source.unsplash.com/600x400/?trout,fish",habitat:"Cold rivers",bait:"Worms",difficulty:"Medium",fact:"Clean water fish."},
+    {name:"Gourami",img:"https://source.unsplash.com/600x400/?gourami,fish",habitat:"Ponds",bait:"Insects",difficulty:"Easy",fact:"Air-breathing."},
+    {name:"Snakehead",img:"https://source.unsplash.com/600x400/?snakehead,fish",habitat:"Swamps",bait:"Lures",difficulty:"Medium",fact:"Aggressive fish."}
+  ],
+
+  saltwater: [
+    {name:"Tuna",img:"https://source.unsplash.com/600x400/?tuna,fish",habitat:"Ocean",bait:"Small fish",difficulty:"Very Hard",fact:"Very fast."},
+    {name:"Marlin",img:"https://source.unsplash.com/600x400/?marlin,fish",habitat:"Deep sea",bait:"Fish",difficulty:"Very Hard",fact:"Billfish."},
+    {name:"Swordfish",img:"https://source.unsplash.com/600x400/?swordfish,fish",habitat:"Deep sea",bait:"Squid",difficulty:"Hard",fact:"Long bill."},
+    {name:"Mahi-mahi",img:"https://source.unsplash.com/600x400/?mahi-mahi,fish",habitat:"Open sea",bait:"Fish",difficulty:"Medium",fact:"Colorful fish."}
+  ],
+
+  reef: [
+    {name:"Parrotfish",img:"https://source.unsplash.com/600x400/?parrotfish,fish",habitat:"Reefs",bait:"Algae",difficulty:"Medium",fact:"Colorful beak."},
+    {name:"Butterflyfish",img:"https://source.unsplash.com/600x400/?butterflyfish,fish",habitat:"Reefs",bait:"Small inverts",difficulty:"Easy",fact:"Bright colors."},
+    {name:"Triggerfish",img:"https://source.unsplash.com/600x400/?triggerfish,fish",habitat:"Reefs",bait:"Shellfish",difficulty:"Hard",fact:"Strong bite."}
+  ],
+
+  other: [
+    {name:"Squid",img:"https://source.unsplash.com/600x400/?squid",habitat:"Sea",bait:"Jigs",difficulty:"Medium",fact:"Not a fish."},
+    {name:"Octopus",img:"https://source.unsplash.com/600x400/?octopus",habitat:"Sea",bait:"Crabs",difficulty:"Hard",fact:"Very smart."},
+    {name:"Crab",img:"https://source.unsplash.com/600x400/?crab",habitat:"Shore",bait:"Meat",difficulty:"Easy",fact:"Caught on lines."}
+  ]
+};
+
+let currentList=[];
+let favorites=JSON.parse(localStorage.getItem('favFish')||'[]');
+
+function showCategory(cat){currentList=fishData[cat];render(currentList);}
+
+function render(list){
+  const c=document.getElementById('fishContainer');c.innerHTML='';
+  list.forEach(f=>{
+    const div=document.createElement('div');div.className='fish-card';
+    div.innerHTML=`<img src="${f.img}" alt="${f.name}"/><h3>${f.name}</h3>`;
+    div.onclick=()=>showInfo(f);c.appendChild(div);
+  });
+}
+
+function showInfo(f){
+  const box=document.getElementById('infoBox');box.style.display='block';
+  const isFav=favorites.includes(f.name);
+  box.innerHTML=`<h2>${f.name}</h2>
+  <p><b>Habitat:</b> ${f.habitat}</p>
+  <p><b>Bait:</b> ${f.bait}</p>
+  <p><b>Difficulty:</b> ${f.difficulty}</p>
+  <p><b>Fact:</b> ${f.fact}</p>
+  <button class="fav-btn" onclick="toggleFav('${f.name}')">${isFav?'Remove from Catch':'⭐ Add to Catch'}</button>`;
+}
+
+function toggleFav(name){
+  if(favorites.includes(name)) favorites=favorites.filter(f=>f!==name);
+  else favorites.push(name);
+  localStorage.setItem('favFish',JSON.stringify(favorites));
+}
+
+function showFavorites(){
+  const all=[...fishData.freshwater,...fishData.saltwater,...fishData.reef,...fishData.other,...fishData.ph];
+  render(all.filter(f=>favorites.includes(f.name)));
+}
+
+function filterFish(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const all=[...fishData.freshwater,...fishData.saltwater,...fishData.reef,...fishData.other,...fishData.ph];
+  render(all.filter(f=>f.name.toLowerCase().includes(q)));
+}
+
+showCategory('freshwater');
+</script>
+
+</body>
+</html>
